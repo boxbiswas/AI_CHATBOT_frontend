@@ -1,7 +1,5 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Moon, Sun } from 'lucide-react';
-import Button from '../ui/Button.jsx';
+import ThemeToggle from '../ui/ThemeToggle.jsx';
 import Wordmark from '../ui/Wordmark.jsx';
 import { cn } from '../ui/cn.js';
 import { glass1 } from '../ui/glass.js';
@@ -15,27 +13,12 @@ export default function AuthShell({
   footerTo,
   children,
 }) {
-  const [isDark, setIsDark] = useState(() => document.documentElement.classList.contains('dark'));
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', isDark);
-    localStorage.setItem('theme', isDark ? 'DARK' : 'LIGHT');
-  }, [isDark]);
-
   return (
     <main className="flex min-h-dvh items-center justify-center px-4 py-8 md:px-6">
       <div className={cn(glass1, 'w-full max-w-auth rounded-xl p-8')}>
         <div className="mb-6 flex items-center justify-between">
           <Wordmark />
-          <Button
-            variant="ghost"
-            size="sm"
-            icon
-            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-            onClick={() => setIsDark((prev) => !prev)}
-          >
-            {isDark ? <Sun size={18} strokeWidth={1.75} /> : <Moon size={18} strokeWidth={1.75} />}
-          </Button>
+          <ThemeToggle compact />
         </div>
 
         <div className="mb-6">

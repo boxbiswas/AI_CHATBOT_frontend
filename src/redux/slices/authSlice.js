@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios.js';
+import { applyThemePreference, getInitialTheme, normalizeTheme } from '../../utils/theme.js';
 
 // Hydrate stored session from localStorage on application start
 const storedToken = localStorage.getItem('token');
@@ -13,12 +14,19 @@ try {
   localStorage.removeItem('user');
 }
 
+const initialTheme = storedUser?.themePreference
+  ? normalizeTheme(storedUser.themePreference)
+  : getInitialTheme();
+
 const initialState = {
   user: storedUser,
   token: storedToken || null,
   isAuthenticated: Boolean(storedToken && storedUser),
   authChecking: Boolean(storedToken),
+  themePreference: initialTheme,
   loading: false,
+  profileLoading: false,
+  settingsLoading: false,
   error: null,
 };
 
@@ -71,6 +79,79 @@ export const checkAuth = createAsyncThunk(
   }
 );
 
+// Fetch authenticated user's profile from MongoDB
+export const fetchProfile = createAsyncThunk(
+  'auth/fetchProfile',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await api.get('/profile');
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to load profile');
+    }
+  }
+);
+
+// Update authenticated user's profile fields in MongoDB
+export const updateProfile = createAsyncThunk(
+  'auth/updateProfile',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const response = await api.patch('/profile', payload);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to update profile');
+    }
+  }
+);
+
+// Fetch user settings (chatbot display name & preferences)
+export const fetchSettings = createAsyncThunk(
+  'auth/fetchSettings',
+  async (_, { rejectWithValue }) => {
+    try {
+      const response = await api.get('/settings');
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to load settings');
+    }
+  }
+);
+
+// Update chatbot display name in MongoDB
+export const updateAssistantName = createAsyncThunk(
+  'auth/updateAssistantName',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const response = await api.patch('/settings/assistant-name', payload);
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to update chatbot name');
+    }
+  }
+);
+
+// Persist Light/Dark theme preference in MongoDB
+export const updateThemePreference = createAsyncThunk(
+  'auth/updateThemePreference',
+  async (themePreference, { rejectWithValue }) => {
+    try {
+      const response = await api.patch('/preferences/theme', { themePreference });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || 'Failed to update theme preference');
+    }
+  }
+);
+
+const syncUserSession = (state, user) => {
+  state.user = user;
+  localStorage.setItem('user', JSON.stringify(user));
+  if (user?.themePreference) {
+    state.themePreference = applyThemePreference(user.themePreference);
+  }
+};
+
 const clearSession = (state) => {
   state.user = null;
   state.token = null;
@@ -85,12 +166,14 @@ const authSlice = createSlice({
   reducers: {
     setCredentials: (state, action) => {
       const { user, token } = action.payload;
-      state.user = user;
       state.token = token;
       state.isAuthenticated = true;
       state.error = null;
       localStorage.setItem('token', token);
-      localStorage.setItem('user', JSON.stringify(user));
+      syncUserSession(state, user);
+    },
+    setLocalTheme: (state, action) => {
+      state.themePreference = applyThemePreference(action.payload);
     },
     logout: (state) => {
       clearSession(state);
@@ -122,13 +205,12 @@ const authSlice = createSlice({
     });
     builder.addCase(loginUser.fulfilled, (state, action) => {
       state.loading = false;
-      state.user = action.payload.user;
       state.token = action.payload.token;
       state.isAuthenticated = true;
       state.authChecking = false;
       state.error = null;
       localStorage.setItem('token', action.payload.token);
-      localStorage.setItem('user', JSON.stringify(action.payload.user));
+      syncUserSession(state, action.payload.user);
     });
     builder.addCase(loginUser.rejected, (state, action) => {
       state.loading = false;
@@ -151,18 +233,85 @@ const authSlice = createSlice({
       state.authChecking = true;
     });
     builder.addCase(checkAuth.fulfilled, (state, action) => {
-      state.user = action.payload.user;
       state.isAuthenticated = true;
       state.authChecking = false;
-      localStorage.setItem('user', JSON.stringify(action.payload.user));
+      syncUserSession(state, action.payload.user);
     });
     builder.addCase(checkAuth.rejected, (state) => {
       clearSession(state);
       state.authChecking = false;
     });
+
+    // Profile fetch and update lifecycle
+    builder.addCase(fetchProfile.pending, (state) => {
+      state.profileLoading = true;
+      state.error = null;
+    });
+    builder.addCase(fetchProfile.fulfilled, (state, action) => {
+      state.profileLoading = false;
+      syncUserSession(state, action.payload.user);
+    });
+    builder.addCase(fetchProfile.rejected, (state, action) => {
+      state.profileLoading = false;
+      state.error = action.payload;
+    });
+
+    builder.addCase(updateProfile.pending, (state) => {
+      state.profileLoading = true;
+      state.error = null;
+    });
+    builder.addCase(updateProfile.fulfilled, (state, action) => {
+      state.profileLoading = false;
+      state.error = null;
+      syncUserSession(state, action.payload.user);
+    });
+    builder.addCase(updateProfile.rejected, (state, action) => {
+      state.profileLoading = false;
+      state.error = action.payload;
+    });
+
+    // Settings fetch and assistant name update lifecycle
+    builder.addCase(fetchSettings.pending, (state) => {
+      state.settingsLoading = true;
+      state.error = null;
+    });
+    builder.addCase(fetchSettings.fulfilled, (state, action) => {
+      state.settingsLoading = false;
+      syncUserSession(state, action.payload.user);
+    });
+    builder.addCase(fetchSettings.rejected, (state, action) => {
+      state.settingsLoading = false;
+      state.error = action.payload;
+    });
+
+    builder.addCase(updateAssistantName.pending, (state) => {
+      state.settingsLoading = true;
+      state.error = null;
+    });
+    builder.addCase(updateAssistantName.fulfilled, (state, action) => {
+      state.settingsLoading = false;
+      state.error = null;
+      syncUserSession(state, action.payload.user);
+    });
+    builder.addCase(updateAssistantName.rejected, (state, action) => {
+      state.settingsLoading = false;
+      state.error = action.payload;
+    });
+
+    // Theme preference update lifecycle
+    builder.addCase(updateThemePreference.pending, (state, action) => {
+      state.themePreference = applyThemePreference(action.meta.arg);
+      if (state.user) {
+        state.user = { ...state.user, themePreference: state.themePreference };
+        localStorage.setItem('user', JSON.stringify(state.user));
+      }
+    });
+    builder.addCase(updateThemePreference.fulfilled, (state, action) => {
+      syncUserSession(state, action.payload.user);
+    });
   },
 });
 
-export const { setCredentials, logout, clearError } = authSlice.actions;
+export const { setCredentials, setLocalTheme, logout, clearError } = authSlice.actions;
 
 export default authSlice.reducer;

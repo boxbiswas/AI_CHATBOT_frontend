@@ -43,6 +43,7 @@
   --spacing-safe: env(safe-area-inset-bottom);
 
   --container-chat: 768px;
+  --container-shell: 1024px;
   --container-auth: 400px;
   --container-modal: 480px;
   --container-modal-lg: 640px;

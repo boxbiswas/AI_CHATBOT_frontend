@@ -1,6 +1,5 @@
-import { Navigate, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useSelector } from 'react-redux';
-import DashboardLayout from '../layouts/DashboardLayout.jsx';
 import { cn } from './ui/cn.js';
 import { glass1 } from './ui/glass.js';
 
@@ -22,5 +21,5 @@ export default function ProtectedRoutes() {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
-  return <DashboardLayout />;
+  return <Outlet />;
 }

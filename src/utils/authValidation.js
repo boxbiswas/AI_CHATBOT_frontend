@@ -72,3 +72,38 @@ export const validateLoginForm = ({ email, password }) => {
 
   return errors;
 };
+
+// Validate optional profile picture URL as http or https
+export const validateProfileUrl = (rawUrl) => {
+  const url = (rawUrl || '').trim();
+  if (!url) return '';
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return 'Profile picture URL must start with http:// or https://';
+    }
+    return '';
+  } catch {
+    return 'Please enter a valid image URL';
+  }
+};
+
+// Validate profile edit form fields
+export const validateProfileForm = ({ name, profilePictureUrl }) => {
+  const errors = {};
+  const nameError = validateName(name);
+  const urlError = validateProfileUrl(profilePictureUrl);
+
+  if (nameError) errors.name = nameError;
+  if (urlError) errors.profilePictureUrl = urlError;
+
+  return errors;
+};
+
+// Validate chatbot display name in Settings
+export const validateAssistantName = (rawName) => {
+  const name = (rawName || '').trim();
+  if (!name) return 'Chatbot display name is required';
+  if (name.length > 60) return 'Chatbot display name cannot exceed 60 characters';
+  return '';
+};
