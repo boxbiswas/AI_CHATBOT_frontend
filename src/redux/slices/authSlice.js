@@ -1,5 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios.js';
+import { disconnectSocket } from '../../services/socket.js';
 import { applyThemePreference, getInitialTheme, normalizeTheme } from '../../utils/theme.js';
 
 // Hydrate stored session from localStorage on application start
@@ -56,8 +57,9 @@ export const loginUser = createAsyncThunk(
   }
 );
 
-// Clear server cookie and local client session
+// Clear server cookie, Socket.io connection, and local client session
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
+  disconnectSocket();
   try {
     await api.post('/auth/logout');
   } catch {

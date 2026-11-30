@@ -9,7 +9,7 @@ import ChatbotName from './ChatbotName.jsx';
 import ModelSelector from './ModelSelector.jsx';
 
 // Top chat header containing sidebar toggle, ChatbotName, ModelSelector, and ThemeToggle
-export default function ChatHeader() {
+export default function ChatHeader({ socketStatus = 'connected' }) {
   const dispatch = useDispatch();
 
   return (
@@ -27,6 +27,17 @@ export default function ChatHeader() {
         </Button>
 
         <ChatbotName />
+
+        {(socketStatus === 'reconnecting' || socketStatus === 'connecting') && (
+          <span className="inline-flex h-badge items-center rounded-full bg-warning/12 px-2 text-xs font-medium text-warning">
+            Connecting...
+          </span>
+        )}
+        {socketStatus === 'error' && (
+          <span className="inline-flex h-badge items-center rounded-full bg-danger/12 px-2 text-xs font-medium text-danger">
+            Offline
+          </span>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

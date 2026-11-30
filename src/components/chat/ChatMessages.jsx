@@ -1,15 +1,16 @@
 import { useEffect, useRef } from 'react';
-import { Sparkles } from 'lucide-react';
+import { AlertCircle, Sparkles } from 'lucide-react';
 import { useSelector } from 'react-redux';
 import { formatModelLabel, formatStyleLabel } from '../../utils/chatConstants.js';
+import { cn } from '../ui/cn.js';
+import { glass1 } from '../ui/glass.js';
 import AIMessage from './AIMessage.jsx';
 import UserMessage from './UserMessage.jsx';
 
-// Scrollable message thread displaying empty state, messages, and typing indicator
+// Scrollable message thread displaying loading skeletons, messages, typing dots, and errors
 export default function ChatMessages() {
-  const { messages, loading, selectedModel, selectedChatStyle, error } = useSelector(
-    (state) => state.chat
-  );
+  const { messages, loading, messagesLoading, selectedModel, selectedChatStyle, error } =
+    useSelector((state) => state.chat);
   const { user } = useSelector((state) => state.auth);
   const assistantName = user?.assistantName || 'AI Assistant';
   const bottomRef = useRef(null);
@@ -17,6 +18,15 @@ export default function ChatMessages() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, loading]);
+
+  if (messagesLoading) {
+    return (
+      <div className="mx-auto w-full max-w-chat flex-1 space-y-4 overflow-y-auto px-4 py-6">
+        <div className={cn(glass1, 'ml-auto h-12 w-2/3 animate-pulse motion-reduce:animate-none')} />
+        <div className={cn(glass1, 'h-24 w-3/4 animate-pulse motion-reduce:animate-none')} />
+      </div>
+    );
+  }
 
   return (
     <div
@@ -66,9 +76,10 @@ export default function ChatMessages() {
           {error && (
             <div
               role="alert"
-              className="rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
+              className="flex items-center gap-2 rounded-lg border border-danger/30 bg-danger/10 px-4 py-3 text-sm text-danger"
             >
-              {error}
+              <AlertCircle size={16} strokeWidth={1.75} className="shrink-0" aria-hidden="true" />
+              <span>{error}</span>
             </div>
           )}
         </div>

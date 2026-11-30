@@ -1,7 +1,12 @@
 import { Landmark, Sparkles, Trophy } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
-import { setSelectedChatStyle, setSelectedModel } from '../../redux/slices/chatSlice.js';
 import {
+  setSelectedChatStyle,
+  setSelectedModel,
+  updateConversationSettings,
+} from '../../redux/slices/chatSlice.js';
+import {
+  CHAT_STYLES,
   GENERAL_STYLE_OPTIONS,
   MODEL_CATEGORIES,
   MODEL_OPTIONS,
@@ -18,8 +23,38 @@ const MODEL_ICONS = {
 // Model category selector paired with conditional General style selector or fixed Informative badge
 export default function ModelSelector() {
   const dispatch = useDispatch();
-  const { selectedModel, selectedChatStyle } = useSelector((state) => state.chat);
+  const { activeConversationId, selectedModel, selectedChatStyle, lastGeneralStyle } = useSelector(
+    (state) => state.chat
+  );
   const isRestrictedModel = RESTRICTED_MODELS.has(selectedModel);
+
+  const handleModelChange = (nextModel) => {
+    dispatch(setSelectedModel(nextModel));
+    if (activeConversationId) {
+      const nextStyle = RESTRICTED_MODELS.has(nextModel)
+        ? CHAT_STYLES.INFORMATIVE
+        : lastGeneralStyle || CHAT_STYLES.CASUAL;
+      dispatch(
+        updateConversationSettings({
+          conversationId: activeConversationId,
+          modelCategory: nextModel,
+          chatStyle: nextStyle,
+        })
+      );
+    }
+  };
+
+  const handleStyleChange = (nextStyle) => {
+    dispatch(setSelectedChatStyle(nextStyle));
+    if (activeConversationId && !isRestrictedModel) {
+      dispatch(
+        updateConversationSettings({
+          conversationId: activeConversationId,
+          chatStyle: nextStyle,
+        })
+      );
+    }
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -34,7 +69,7 @@ export default function ModelSelector() {
               type="button"
               aria-pressed={selected}
               title={model.description}
-              onClick={() => dispatch(setSelectedModel(model.value))}
+              onClick={() => handleModelChange(model.value)}
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-sm font-medium transition-colors duration-150',
                 selected
@@ -65,7 +100,7 @@ export default function ModelSelector() {
             id="general-chat-style"
             aria-label="Select Chat Style"
             value={selectedChatStyle}
-            onChange={(e) => dispatch(setSelectedChatStyle(e.target.value))}
+            onChange={(e) => handleStyleChange(e.target.value)}
             className="h-8 rounded-md border border-glass-border bg-glass-inset px-3 text-sm font-medium text-text transition-colors duration-150 hover:border-accent-ring focus:border-accent"
           >
             {GENERAL_STYLE_OPTIONS.map((style) => (

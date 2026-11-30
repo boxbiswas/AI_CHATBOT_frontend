@@ -10,7 +10,7 @@ import NewChatButton from './NewChatButton.jsx';
 import UserProfile from './UserProfile.jsx';
 
 // Responsive sidebar: persistent Glass 1 rail on desktop, Glass 3 slide-over drawer on mobile
-export default function Sidebar() {
+export default function Sidebar({ onJoinConversation }) {
   const dispatch = useDispatch();
   const { sidebarOpen } = useSelector((state) => state.chat);
 
@@ -35,7 +35,7 @@ export default function Sidebar() {
 
       <div className="flex min-h-0 flex-1 flex-col">
         <p className="mb-2 px-1 text-xs font-medium text-text-muted">Conversations</p>
-        <ConversationList />
+        <ConversationList onJoinConversation={onJoinConversation} />
       </div>
 
       <UserProfile />

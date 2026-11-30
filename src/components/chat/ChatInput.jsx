@@ -1,15 +1,13 @@
 import { useState } from 'react';
-import { ArrowUp } from 'lucide-react';
-import { useDispatch, useSelector } from 'react-redux';
-import { sendPreviewMessage } from '../../redux/slices/chatSlice.js';
+import { ArrowUp, Square } from 'lucide-react';
+import { useSelector } from 'react-redux';
 import Button from '../ui/Button.jsx';
 import { cn } from '../ui/cn.js';
 import { glass1 } from '../ui/glass.js';
 
-// Bottom message composer supporting Enter-to-send and Shift+Enter newlines
-export default function ChatInput() {
-  const dispatch = useDispatch();
-  const { loading } = useSelector((state) => state.chat);
+// Bottom message composer emitting Socket.io chat:send and chat:stop events
+export default function ChatInput({ onSend, onStop }) {
+  const { loading, activeConversationId } = useSelector((state) => state.chat);
   const { user } = useSelector((state) => state.auth);
   const assistantName = user?.assistantName || 'AI Assistant';
 
@@ -20,12 +18,18 @@ export default function ChatInput() {
   const submitMessage = () => {
     const trimmed = text.trim();
     if (!trimmed || loading) return;
-    dispatch(sendPreviewMessage(trimmed));
-    setText('');
+    const sent = onSend?.(trimmed);
+    if (sent !== false) {
+      setText('');
+    }
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (loading && activeConversationId) {
+      onStop?.();
+      return;
+    }
     submitMessage();
   };
 
@@ -56,17 +60,31 @@ export default function ChatInput() {
           className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-base text-text placeholder:text-text-muted focus:outline-none"
         />
 
-        <Button
-          type="submit"
-          variant="solid"
-          size="md"
-          icon
-          disabled={!canSend}
-          aria-label="Send message"
-          className="rounded-full"
-        >
-          <ArrowUp size={18} strokeWidth={1.75} />
-        </Button>
+        {loading && activeConversationId ? (
+          <Button
+            type="submit"
+            variant="danger"
+            size="md"
+            icon
+            aria-label="Stop response generation"
+            title="Stop generating"
+            className="rounded-full"
+          >
+            <Square size={16} strokeWidth={1.75} />
+          </Button>
+        ) : (
+          <Button
+            type="submit"
+            variant="solid"
+            size="md"
+            icon
+            disabled={!canSend}
+            aria-label="Send message"
+            className="rounded-full"
+          >
+            <ArrowUp size={18} strokeWidth={1.75} />
+          </Button>
+        )}
       </form>
 
       <p className="mt-2 text-center text-xs text-text-muted">
