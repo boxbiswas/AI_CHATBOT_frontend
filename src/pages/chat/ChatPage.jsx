@@ -28,7 +28,7 @@ export default function ChatPage() {
   }, [dispatch, activeConversationId]);
 
   return (
-    <div className="flex h-dvh gap-4 p-0 text-text lg:p-4">
+    <div className="flex h-full gap-4 p-0 text-text lg:p-4">
       <Sidebar onJoinConversation={joinConversation} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-3 p-3 lg:p-0">
