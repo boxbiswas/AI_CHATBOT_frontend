@@ -14,6 +14,7 @@ import {
   RESTRICTED_MODELS,
 } from '../../utils/chatConstants.js';
 import { cn } from '../ui/cn.js';
+import SelectMenu from '../ui/SelectMenu.jsx';
 
 const MODEL_ICONS = {
   [MODEL_CATEGORIES.GENERAL]: Sparkles,
@@ -101,24 +102,14 @@ export default function ModelSelector() {
           Chat Style: Informative
         </span>
       ) : (
-        <div className="flex items-center gap-2">
-          <label htmlFor="general-chat-style" className="sr-only">
-            Select Chat Style
-          </label>
-          <select
-            id="general-chat-style"
-            aria-label="Select Chat Style"
-            value={selectedChatStyle}
-            onChange={(e) => handleStyleChange(e.target.value)}
-            className="h-8 rounded-md border border-glass-border bg-glass-inset px-3 text-sm font-medium text-text transition-colors duration-150 hover:border-accent-ring focus:border-accent"
-          >
-            {GENERAL_STYLE_OPTIONS.map((style) => (
-              <option key={style.value} value={style.value} className="bg-bg-1 text-text">
-                Style: {style.label}
-              </option>
-            ))}
-          </select>
-        </div>
+        <SelectMenu
+          id="general-chat-style"
+          label="Select Chat Style"
+          prefix="Style: "
+          value={selectedChatStyle}
+          options={GENERAL_STYLE_OPTIONS}
+          onChange={handleStyleChange}
+        />
       )}
     </div>
   );
