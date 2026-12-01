@@ -13,7 +13,12 @@ export default function ChatHeader({ socketStatus = 'connected', onReconnect }) 
   const dispatch = useDispatch();
 
   return (
-    <header className={cn(glass1, 'flex flex-wrap items-center justify-between gap-3 px-4 py-2')}>
+    <header
+      className={cn(
+        glass1,
+        'relative z-30 flex flex-wrap items-center justify-between gap-3 px-4 py-2'
+      )}
+    >
       <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="ghost"

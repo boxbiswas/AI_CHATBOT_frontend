@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { cn } from './cn.js';
-import { glass3 } from './glass.js';
 
-// Aurora Frost Glass 3 dropdown menu replacing unstyled browser native select popups
+// Aurora Frost floating dropdown menu replacing unstyled browser native select popups
 export default function SelectMenu({
   id,
   label,
@@ -78,10 +77,7 @@ export default function SelectMenu({
         <ul
           role="listbox"
           aria-labelledby={id}
-          className={cn(
-            glass3,
-            'absolute right-0 z-40 mt-2 min-w-48 bg-bg-1/90 p-1'
-          )}
+          className="absolute right-0 top-full z-50 mt-3 min-w-48 rounded-lg border border-glass-border bg-bg-1/95 p-1 shadow-lg backdrop-blur-lg backdrop-saturate-150 reduce-transparency:backdrop-blur-none"
         >
           {options.map((opt) => {
             const isSelected = opt.value === value;
