@@ -1,7 +1,12 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios.js';
 import { disconnectSocket } from '../../services/socket.js';
-import { applyThemePreference, getInitialTheme, normalizeTheme } from '../../utils/theme.js';
+import {
+  THEME_MANUAL_KEY,
+  applyThemePreference,
+  getInitialTheme,
+  normalizeTheme,
+} from '../../utils/theme.js';
 import { fetchProfile, updateProfile } from './profileSlice.js';
 import {
   fetchSettings,
@@ -48,13 +53,34 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-// POST /auth/login — authenticate credentials and store session
+// POST /auth/login — authenticate credentials and sync any pre-login manual theme choice
 export const loginUser = createAsyncThunk(
   'auth/loginUser',
-  async (credentials, { rejectWithValue }) => {
+  async (credentials, { getState, rejectWithValue }) => {
     try {
       const response = await api.post('/auth/login', credentials);
-      return response.data;
+      const data = response.data;
+
+      if (localStorage.getItem(THEME_MANUAL_KEY) === '1') {
+        const chosenTheme = getState().auth.themePreference;
+        localStorage.removeItem(THEME_MANUAL_KEY);
+        if (chosenTheme && data.user?.themePreference !== chosenTheme) {
+          try {
+            const prefRes = await api.patch(
+              '/preferences/theme',
+              { themePreference: chosenTheme },
+              { headers: { Authorization: `Bearer ${data.token}` } }
+            );
+            if (prefRes.data?.user) {
+              data.user = prefRes.data.user;
+            }
+          } catch {
+            data.user = { ...data.user, themePreference: chosenTheme };
+          }
+        }
+      }
+
+      return data;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Invalid email or password');
     }
@@ -116,6 +142,9 @@ const authSlice = createSlice({
     },
     setLocalTheme: (state, action) => {
       state.themePreference = applyThemePreference(action.payload);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(THEME_MANUAL_KEY, '1');
+      }
     },
     logout: (state) => {
       clearSession(state);
@@ -195,6 +224,9 @@ const authSlice = createSlice({
     });
     builder.addCase(updateThemePreference.pending, (state, action) => {
       state.themePreference = applyThemePreference(action.meta.arg);
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem(THEME_MANUAL_KEY);
+      }
       if (state.user) {
         state.user = { ...state.user, themePreference: state.themePreference };
         localStorage.setItem('user', JSON.stringify(state.user));

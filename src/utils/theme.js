@@ -1,16 +1,16 @@
 export const THEME_LIGHT = 'LIGHT';
 export const THEME_DARK = 'DARK';
+export const THEME_MANUAL_KEY = 'themeManual';
 
 // Normalize theme strings from storage or API into LIGHT or DARK
 export const normalizeTheme = (value) =>
   String(value || '').toUpperCase() === THEME_DARK ? THEME_DARK : THEME_LIGHT;
 
-// Read persisted theme or system color scheme preference
+// Read persisted theme preference, defaulting consistently to LIGHT until changed manually
 export const getInitialTheme = () => {
   if (typeof window === 'undefined') return THEME_LIGHT;
   const saved = localStorage.getItem('theme');
-  if (saved) return normalizeTheme(saved);
-  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? THEME_DARK : THEME_LIGHT;
+  return saved ? normalizeTheme(saved) : THEME_LIGHT;
 };
 
 // Apply dark class on <html> and persist preference in localStorage

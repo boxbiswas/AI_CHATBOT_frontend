@@ -8,8 +8,7 @@
     <script>
       (function () {
         var saved = localStorage.getItem('theme');
-        var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        var isDark = saved === 'DARK' || saved === 'dark' || (!saved && prefersDark);
+        var isDark = saved === 'DARK' || saved === 'dark';
         if (isDark) document.documentElement.classList.add('dark');
       })();
     </script>
