@@ -2,6 +2,12 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../https/axios.js';
 import { disconnectSocket } from '../../services/socket.js';
 import { applyThemePreference, getInitialTheme, normalizeTheme } from '../../utils/theme.js';
+import { fetchProfile, updateProfile } from './profileSlice.js';
+import {
+  fetchSettings,
+  updateAssistantName,
+  updateThemePreference,
+} from './settingsSlice.js';
 
 // Hydrate stored session from localStorage on application start
 const storedToken = localStorage.getItem('token');
@@ -26,12 +32,10 @@ const initialState = {
   authChecking: Boolean(storedToken),
   themePreference: initialTheme,
   loading: false,
-  profileLoading: false,
-  settingsLoading: false,
   error: null,
 };
 
-// Register new account without auto-signing in
+// POST /auth/register — create account without auto-signing in
 export const registerUser = createAsyncThunk(
   'auth/registerUser',
   async (formData, { rejectWithValue }) => {
@@ -44,7 +48,7 @@ export const registerUser = createAsyncThunk(
   }
 );
 
-// Authenticate user credentials and store session
+// POST /auth/login — authenticate credentials and store session
 export const loginUser = createAsyncThunk(
   'auth/loginUser',
   async (credentials, { rejectWithValue }) => {
@@ -57,7 +61,7 @@ export const loginUser = createAsyncThunk(
   }
 );
 
-// Clear server cookie, Socket.io connection, and local client session
+// POST /auth/logout — clear server cookie, socket, and local session
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   disconnectSocket();
   try {
@@ -68,7 +72,7 @@ export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   return true;
 });
 
-// Verify active JWT session on browser refresh
+// GET /auth/me — verify active JWT session on browser refresh
 export const checkAuth = createAsyncThunk(
   'auth/checkAuth',
   async (_, { rejectWithValue }) => {
@@ -81,75 +85,11 @@ export const checkAuth = createAsyncThunk(
   }
 );
 
-// Fetch authenticated user's profile from MongoDB
-export const fetchProfile = createAsyncThunk(
-  'auth/fetchProfile',
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get('/profile');
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to load profile');
-    }
-  }
-);
-
-// Update authenticated user's profile fields in MongoDB
-export const updateProfile = createAsyncThunk(
-  'auth/updateProfile',
-  async (payload, { rejectWithValue }) => {
-    try {
-      const response = await api.patch('/profile', payload);
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to update profile');
-    }
-  }
-);
-
-// Fetch user settings (chatbot display name & preferences)
-export const fetchSettings = createAsyncThunk(
-  'auth/fetchSettings',
-  async (_, { rejectWithValue }) => {
-    try {
-      const response = await api.get('/settings');
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to load settings');
-    }
-  }
-);
-
-// Update chatbot display name in MongoDB
-export const updateAssistantName = createAsyncThunk(
-  'auth/updateAssistantName',
-  async (payload, { rejectWithValue }) => {
-    try {
-      const response = await api.patch('/settings/assistant-name', payload);
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to update chatbot name');
-    }
-  }
-);
-
-// Persist Light/Dark theme preference in MongoDB
-export const updateThemePreference = createAsyncThunk(
-  'auth/updateThemePreference',
-  async (themePreference, { rejectWithValue }) => {
-    try {
-      const response = await api.patch('/preferences/theme', { themePreference });
-      return response.data;
-    } catch (error) {
-      return rejectWithValue(error.response?.data?.message || 'Failed to update theme preference');
-    }
-  }
-);
-
 const syncUserSession = (state, user) => {
+  if (!user) return;
   state.user = user;
   localStorage.setItem('user', JSON.stringify(user));
-  if (user?.themePreference) {
+  if (user.themePreference) {
     state.themePreference = applyThemePreference(user.themePreference);
   }
 };
@@ -186,7 +126,6 @@ const authSlice = createSlice({
     },
   },
   extraReducers: (builder) => {
-    // Register lifecycle (never authenticates automatically)
     builder.addCase(registerUser.pending, (state) => {
       state.loading = true;
       state.error = null;
@@ -200,7 +139,6 @@ const authSlice = createSlice({
       state.error = action.payload;
     });
 
-    // Login lifecycle
     builder.addCase(loginUser.pending, (state) => {
       state.loading = true;
       state.error = null;
@@ -219,7 +157,6 @@ const authSlice = createSlice({
       state.error = action.payload;
     });
 
-    // Logout lifecycle
     builder.addCase(logoutUser.pending, (state) => {
       state.loading = true;
     });
@@ -230,7 +167,6 @@ const authSlice = createSlice({
       state.error = null;
     });
 
-    // Session persistence lifecycle
     builder.addCase(checkAuth.pending, (state) => {
       state.authChecking = true;
     });
@@ -244,63 +180,19 @@ const authSlice = createSlice({
       state.authChecking = false;
     });
 
-    // Profile fetch and update lifecycle
-    builder.addCase(fetchProfile.pending, (state) => {
-      state.profileLoading = true;
-      state.error = null;
-    });
+    // Keep cached user & theme synced when profileSlice or settingsSlice updates MongoDB
     builder.addCase(fetchProfile.fulfilled, (state, action) => {
-      state.profileLoading = false;
       syncUserSession(state, action.payload.user);
-    });
-    builder.addCase(fetchProfile.rejected, (state, action) => {
-      state.profileLoading = false;
-      state.error = action.payload;
-    });
-
-    builder.addCase(updateProfile.pending, (state) => {
-      state.profileLoading = true;
-      state.error = null;
     });
     builder.addCase(updateProfile.fulfilled, (state, action) => {
-      state.profileLoading = false;
-      state.error = null;
       syncUserSession(state, action.payload.user);
-    });
-    builder.addCase(updateProfile.rejected, (state, action) => {
-      state.profileLoading = false;
-      state.error = action.payload;
-    });
-
-    // Settings fetch and assistant name update lifecycle
-    builder.addCase(fetchSettings.pending, (state) => {
-      state.settingsLoading = true;
-      state.error = null;
     });
     builder.addCase(fetchSettings.fulfilled, (state, action) => {
-      state.settingsLoading = false;
       syncUserSession(state, action.payload.user);
-    });
-    builder.addCase(fetchSettings.rejected, (state, action) => {
-      state.settingsLoading = false;
-      state.error = action.payload;
-    });
-
-    builder.addCase(updateAssistantName.pending, (state) => {
-      state.settingsLoading = true;
-      state.error = null;
     });
     builder.addCase(updateAssistantName.fulfilled, (state, action) => {
-      state.settingsLoading = false;
-      state.error = null;
       syncUserSession(state, action.payload.user);
     });
-    builder.addCase(updateAssistantName.rejected, (state, action) => {
-      state.settingsLoading = false;
-      state.error = action.payload;
-    });
-
-    // Theme preference update lifecycle
     builder.addCase(updateThemePreference.pending, (state, action) => {
       state.themePreference = applyThemePreference(action.meta.arg);
       if (state.user) {

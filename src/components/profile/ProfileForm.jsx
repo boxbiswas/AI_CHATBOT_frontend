@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { AlertCircle, Image, Mail, Save, User } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { clearError, updateProfile } from '../../redux/slices/authSlice.js';
+import { clearProfileError, updateProfile } from '../../redux/slices/profileSlice.js';
 import { validateProfileForm } from '../../utils/authValidation.js';
 import Button from '../ui/Button.jsx';
 import InputField from '../ui/InputField.jsx';
@@ -13,7 +13,8 @@ import ProfileAvatarPreview from './ProfileAvatarPreview.jsx';
 // Editable profile form for name and profile picture URL with live image preview
 export default function ProfileForm() {
   const dispatch = useDispatch();
-  const { user, profileLoading, error } = useSelector((state) => state.auth);
+  const { user } = useSelector((state) => state.auth);
+  const { loading: profileLoading, error } = useSelector((state) => state.profile);
 
   const [form, setForm] = useState({
     name: user?.name || '',
@@ -23,7 +24,7 @@ export default function ProfileForm() {
 
   useEffect(() => {
     return () => {
-      dispatch(clearError());
+      dispatch(clearProfileError());
     };
   }, [dispatch]);
 
@@ -38,7 +39,7 @@ export default function ProfileForm() {
       setFieldErrors((prev) => ({ ...prev, [name]: '' }));
     }
     if (error) {
-      dispatch(clearError());
+      dispatch(clearProfileError());
     }
   };
 
@@ -64,8 +65,8 @@ export default function ProfileForm() {
       ).unwrap();
 
       toast.success('Profile updated');
-    } catch {
-      // Server error is displayed inline via Redux state
+    } catch (err) {
+      toast.error(err || 'Failed to update profile');
     }
   };
 

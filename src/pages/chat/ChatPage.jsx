@@ -14,7 +14,7 @@ import Sidebar from '../../components/chat/Sidebar.jsx';
 export default function ChatPage() {
   const dispatch = useDispatch();
   const { socketStatus, activeConversationId } = useSelector((state) => state.chat);
-  const { joinConversation, sendMessage, stopGeneration } = useChatSocket();
+  const { joinConversation, sendMessage, stopGeneration, reconnectSocket } = useChatSocket();
   const hasLoadedInitialHistory = useRef(false);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export default function ChatPage() {
       <Sidebar onJoinConversation={joinConversation} />
 
       <main className="flex min-w-0 flex-1 flex-col gap-3 p-3 lg:p-0">
-        <ChatHeader socketStatus={socketStatus} />
+        <ChatHeader socketStatus={socketStatus} onReconnect={reconnectSocket} />
         <ChatMessages />
         <ChatInput onSend={sendMessage} onStop={stopGeneration} />
       </main>

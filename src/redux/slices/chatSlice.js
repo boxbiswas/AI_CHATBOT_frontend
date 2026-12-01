@@ -36,8 +36,6 @@ const initialState = {
   lastGeneralStyle: CHAT_STYLES.CASUAL,
   conversations: [],
   messages: [],
-  feedbackByMessageId: {},
-  feedbackSavingByMessageId: {},
   sidebarOpen: false,
   historyLoading: false,
   historyError: null,
@@ -47,7 +45,7 @@ const initialState = {
   error: null,
 };
 
-// Fetch user's saved conversations from MongoDB
+// GET /conversations — fetch user's saved conversations from MongoDB
 export const fetchConversations = createAsyncThunk(
   'chat/fetchConversations',
   async (_, { rejectWithValue }) => {
@@ -60,7 +58,7 @@ export const fetchConversations = createAsyncThunk(
   }
 );
 
-// Fetch messages and feedback for an owned conversation from MongoDB
+// GET /conversations/:id/messages — fetch messages and feedback for an owned conversation
 export const fetchConversationMessages = createAsyncThunk(
   'chat/fetchConversationMessages',
   async (conversationId, { rejectWithValue }) => {
@@ -73,7 +71,7 @@ export const fetchConversationMessages = createAsyncThunk(
   }
 );
 
-// Update modelCategory or chatStyle of an existing conversation in MongoDB
+// PATCH /conversations/:id — update modelCategory or chatStyle in MongoDB
 export const updateConversationSettings = createAsyncThunk(
   'chat/updateConversationSettings',
   async ({ conversationId, modelCategory, chatStyle }, { rejectWithValue }) => {
@@ -91,7 +89,7 @@ export const updateConversationSettings = createAsyncThunk(
   }
 );
 
-// Delete a conversation and its messages from MongoDB
+// DELETE /conversations/:id — delete conversation and its messages from MongoDB
 export const deleteConversation = createAsyncThunk(
   'chat/deleteConversation',
   async (conversationId, { rejectWithValue }) => {
@@ -100,36 +98,6 @@ export const deleteConversation = createAsyncThunk(
       return conversationId;
     } catch (error) {
       return rejectWithValue(error.response?.data?.message || 'Failed to delete conversation');
-    }
-  }
-);
-
-// Create or update AI response rating and optional written feedback in MongoDB
-export const submitMessageFeedback = createAsyncThunk(
-  'chat/submitMessageFeedback',
-  async ({ messageId, rating, comment }, { getState, rejectWithValue }) => {
-    const existing = getState().chat.feedbackByMessageId[messageId];
-    const payload = {};
-    if (rating !== undefined) payload.rating = rating;
-    if (comment !== undefined) payload.comment = comment;
-
-    try {
-      const response = existing
-        ? await api.patch(`/feedback/${messageId}`, payload)
-        : await api.post(`/feedback/${messageId}`, payload);
-      return { messageId, feedback: response.data.feedback };
-    } catch (error) {
-      if (!existing && error.response?.status === 409) {
-        try {
-          const retryResponse = await api.patch(`/feedback/${messageId}`, payload);
-          return { messageId, feedback: retryResponse.data.feedback };
-        } catch (retryError) {
-          return rejectWithValue(
-            retryError.response?.data?.message || 'Failed to update feedback'
-          );
-        }
-      }
-      return rejectWithValue(error.response?.data?.message || 'Failed to save feedback');
     }
   }
 );
@@ -244,10 +212,6 @@ const chatSlice = createSlice({
         state.error = message;
       }
     },
-    setMessageFeedbackLocal: (state, action) => {
-      const { messageId, rating, comment = '' } = action.payload;
-      state.feedbackByMessageId[messageId] = { rating, comment };
-    },
     clearChatError: (state) => {
       state.error = null;
     },
@@ -266,7 +230,6 @@ const chatSlice = createSlice({
       state.historyError = null;
       state.conversations = action.payload;
 
-      // Clear stale persisted conversation ID if it no longer exists in MongoDB
       if (
         state.activeConversationId &&
         !action.payload.some((c) => c._id === state.activeConversationId)
@@ -298,15 +261,6 @@ const chatSlice = createSlice({
       }
 
       state.messages = messages || [];
-      for (const msg of state.messages) {
-        if (msg.feedback) {
-          state.feedbackByMessageId[msg._id] = {
-            _id: msg.feedback._id,
-            rating: msg.feedback.rating,
-            comment: msg.feedback.comment || '',
-          };
-        }
-      }
     });
     builder.addCase(fetchConversationMessages.rejected, (state, action) => {
       state.messagesLoading = false;
@@ -337,26 +291,6 @@ const chatSlice = createSlice({
       }
     });
 
-    builder.addCase(submitMessageFeedback.pending, (state, action) => {
-      const { messageId } = action.meta.arg;
-      state.feedbackSavingByMessageId[messageId] = true;
-    });
-    builder.addCase(submitMessageFeedback.fulfilled, (state, action) => {
-      const { messageId, feedback } = action.payload;
-      state.feedbackSavingByMessageId[messageId] = false;
-      if (feedback) {
-        state.feedbackByMessageId[messageId] = {
-          _id: feedback._id,
-          rating: feedback.rating,
-          comment: feedback.comment || '',
-        };
-      }
-    });
-    builder.addCase(submitMessageFeedback.rejected, (state, action) => {
-      const { messageId } = action.meta.arg;
-      state.feedbackSavingByMessageId[messageId] = false;
-    });
-
     builder.addCase(logoutUser.fulfilled, () => {
       writeStoredActiveConversationId(null);
       return { ...initialState, activeConversationId: null };
@@ -376,7 +310,6 @@ export const {
   setTypingStatus,
   receiveSocketMessage,
   setSocketError,
-  setMessageFeedbackLocal,
   clearChatError,
   resetChatState,
 } = chatSlice.actions;

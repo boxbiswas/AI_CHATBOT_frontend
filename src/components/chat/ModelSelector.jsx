@@ -1,5 +1,6 @@
 import { Landmark, Sparkles, Trophy } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
+import { toast } from 'react-toastify';
 import {
   setSelectedChatStyle,
   setSelectedModel,
@@ -28,31 +29,39 @@ export default function ModelSelector() {
   );
   const isRestrictedModel = RESTRICTED_MODELS.has(selectedModel);
 
-  const handleModelChange = (nextModel) => {
+  const handleModelChange = async (nextModel) => {
     dispatch(setSelectedModel(nextModel));
     if (activeConversationId) {
       const nextStyle = RESTRICTED_MODELS.has(nextModel)
         ? CHAT_STYLES.INFORMATIVE
         : lastGeneralStyle || CHAT_STYLES.CASUAL;
-      dispatch(
-        updateConversationSettings({
-          conversationId: activeConversationId,
-          modelCategory: nextModel,
-          chatStyle: nextStyle,
-        })
-      );
+      try {
+        await dispatch(
+          updateConversationSettings({
+            conversationId: activeConversationId,
+            modelCategory: nextModel,
+            chatStyle: nextStyle,
+          })
+        ).unwrap();
+      } catch (err) {
+        toast.error(err || 'Could not update conversation model');
+      }
     }
   };
 
-  const handleStyleChange = (nextStyle) => {
+  const handleStyleChange = async (nextStyle) => {
     dispatch(setSelectedChatStyle(nextStyle));
     if (activeConversationId && !isRestrictedModel) {
-      dispatch(
-        updateConversationSettings({
-          conversationId: activeConversationId,
-          chatStyle: nextStyle,
-        })
-      );
+      try {
+        await dispatch(
+          updateConversationSettings({
+            conversationId: activeConversationId,
+            chatStyle: nextStyle,
+          })
+        ).unwrap();
+      } catch (err) {
+        toast.error(err || 'Could not update chat style');
+      }
     }
   };
 

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Send, ThumbsDown, ThumbsUp } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
-import { submitMessageFeedback } from '../../redux/slices/chatSlice.js';
+import { submitMessageFeedback } from '../../redux/slices/feedbackSlice.js';
 import Button from '../ui/Button.jsx';
 import { cn } from '../ui/cn.js';
 import { glass2 } from '../ui/glass.js';
@@ -10,8 +10,8 @@ import { glass2 } from '../ui/glass.js';
 // Persistent thumbs-up/down and optional feedback input rendered under AI messages
 export default function MessageFeedback({ messageId }) {
   const dispatch = useDispatch();
-  const savedFeedback = useSelector((state) => state.chat.feedbackByMessageId[messageId]);
-  const isSaving = useSelector((state) => Boolean(state.chat.feedbackSavingByMessageId[messageId]));
+  const savedFeedback = useSelector((state) => state.feedback.byMessageId[messageId]);
+  const isSaving = useSelector((state) => Boolean(state.feedback.savingByMessageId[messageId]));
 
   const [draftComment, setDraftComment] = useState(null);
   const [boxExpanded, setBoxExpanded] = useState(false);

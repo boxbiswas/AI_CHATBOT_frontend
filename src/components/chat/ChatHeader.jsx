@@ -1,4 +1,4 @@
-import { Menu } from 'lucide-react';
+import { Menu, RotateCw } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { toggleSidebar } from '../../redux/slices/chatSlice.js';
 import Button from '../ui/Button.jsx';
@@ -8,8 +8,8 @@ import { glass1 } from '../ui/glass.js';
 import ChatbotName from './ChatbotName.jsx';
 import ModelSelector from './ModelSelector.jsx';
 
-// Top chat header containing sidebar toggle, ChatbotName, ModelSelector, and ThemeToggle
-export default function ChatHeader({ socketStatus = 'connected' }) {
+// Top chat header containing sidebar toggle, ChatbotName, connection badge, ModelSelector, and ThemeToggle
+export default function ChatHeader({ socketStatus = 'connected', onReconnect }) {
   const dispatch = useDispatch();
 
   return (
@@ -33,10 +33,19 @@ export default function ChatHeader({ socketStatus = 'connected' }) {
             Connecting...
           </span>
         )}
-        {socketStatus === 'error' && (
-          <span className="inline-flex h-badge items-center rounded-full bg-danger/12 px-2 text-xs font-medium text-danger">
-            Offline
-          </span>
+
+        {(socketStatus === 'error' || socketStatus === 'failed') && (
+          <div className="flex items-center gap-1">
+            <span className="inline-flex h-badge items-center rounded-full bg-danger/12 px-2 text-xs font-medium text-danger">
+              Offline
+            </span>
+            {onReconnect && (
+              <Button variant="ghost" size="sm" onClick={onReconnect} aria-label="Reconnect chat">
+                <RotateCw size={14} strokeWidth={1.75} />
+                <span>Reconnect</span>
+              </Button>
+            )}
+          </div>
         )}
       </div>
 

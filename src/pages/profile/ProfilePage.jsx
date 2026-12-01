@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { fetchProfile } from '../../redux/slices/authSlice.js';
+import { fetchProfile } from '../../redux/slices/profileSlice.js';
 import ProfileForm from '../../components/profile/ProfileForm.jsx';
 import AccountInfoCard from '../../components/profile/AccountInfoCard.jsx';
 

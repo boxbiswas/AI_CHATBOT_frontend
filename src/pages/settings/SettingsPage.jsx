@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
-import { fetchSettings } from '../../redux/slices/authSlice.js';
+import { fetchSettings } from '../../redux/slices/settingsSlice.js';
 import AssistantNameForm from '../../components/settings/AssistantNameForm.jsx';
 
 // Settings page dedicated solely to updating the chatbot display name

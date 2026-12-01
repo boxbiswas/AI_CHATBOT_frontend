@@ -53,7 +53,14 @@ export default function App() {
         <Route path="*" element={<Navigate to={isAuthenticated ? '/' : '/login'} replace />} />
       </Routes>
 
-      <ToastContainer position="bottom-right" autoClose={4000} hideProgressBar newestOnTop />
+      <ToastContainer
+        position="bottom-right"
+        autoClose={4000}
+        limit={3}
+        hideProgressBar
+        newestOnTop
+        theme={themePreference === 'DARK' ? 'dark' : 'light'}
+      />
     </>
   );
 }

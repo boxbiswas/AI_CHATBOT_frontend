@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { AlertCircle, Bot, Save } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { clearError, updateAssistantName } from '../../redux/slices/authSlice.js';
+import { clearSettingsError, updateAssistantName } from '../../redux/slices/settingsSlice.js';
 import { validateAssistantName } from '../../utils/authValidation.js';
 import Button from '../ui/Button.jsx';
 import InputField from '../ui/InputField.jsx';
@@ -12,7 +12,8 @@ import { glass1, glass2 } from '../ui/glass.js';
 // Settings form allowing users to update only the chatbot display name
 export default function AssistantNameForm() {
   const dispatch = useDispatch();
-  const { user, settingsLoading, error } = useSelector((state) => state.auth);
+  const { user } = useSelector((state) => state.auth);
+  const { loading: settingsLoading, error } = useSelector((state) => state.settings);
   const currentName = user?.assistantName || 'AI Assistant';
 
   const [newName, setNewName] = useState('');
@@ -20,7 +21,7 @@ export default function AssistantNameForm() {
 
   useEffect(() => {
     return () => {
-      dispatch(clearError());
+      dispatch(clearSettingsError());
     };
   }, [dispatch]);
 
@@ -30,7 +31,7 @@ export default function AssistantNameForm() {
   const handleChange = (e) => {
     setNewName(e.target.value);
     if (fieldError) setFieldError('');
-    if (error) dispatch(clearError());
+    if (error) dispatch(clearSettingsError());
   };
 
   const handleSubmit = async (e) => {
@@ -50,8 +51,8 @@ export default function AssistantNameForm() {
       await dispatch(updateAssistantName({ assistantName: trimmedNewName })).unwrap();
       setNewName('');
       toast.success('Chatbot display name updated');
-    } catch {
-      // Server error is displayed inline via Redux state
+    } catch (err) {
+      toast.error(err || 'Failed to update chatbot name');
     }
   };
 

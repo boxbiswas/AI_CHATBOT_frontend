@@ -5,19 +5,24 @@ import Button from '../ui/Button.jsx';
 import { cn } from '../ui/cn.js';
 import { glass1 } from '../ui/glass.js';
 
-// Bottom message composer emitting Socket.io chat:send and chat:stop events
+const MAX_MESSAGE_LENGTH = 4000;
+
+// Bottom message composer enforcing non-empty / max-length checks and Socket.io stop control
 export default function ChatInput({ onSend, onStop }) {
   const { loading, activeConversationId } = useSelector((state) => state.chat);
   const { user } = useSelector((state) => state.auth);
   const assistantName = user?.assistantName || 'AI Assistant';
 
   const [text, setText] = useState('');
+  const trimmedLength = text.trim().length;
+  const isTooLong = trimmedLength > MAX_MESSAGE_LENGTH;
+  const showCounter = text.length >= 3500;
   const isMultiline = text.includes('\n');
-  const canSend = Boolean(text.trim()) && !loading;
+  const canSend = trimmedLength > 0 && !isTooLong && !loading;
 
   const submitMessage = () => {
     const trimmed = text.trim();
-    if (!trimmed || loading) return;
+    if (!trimmed || trimmed.length > MAX_MESSAGE_LENGTH || loading) return;
     const sent = onSend?.(trimmed);
     if (sent !== false) {
       setText('');
@@ -47,7 +52,8 @@ export default function ChatInput({ onSend, onStop }) {
         className={cn(
           glass1,
           'flex items-end gap-2 p-3',
-          isMultiline ? 'rounded-lg' : 'rounded-full'
+          isMultiline ? 'rounded-lg' : 'rounded-full',
+          isTooLong && 'border-danger'
         )}
       >
         <textarea
@@ -57,6 +63,7 @@ export default function ChatInput({ onSend, onStop }) {
           onKeyDown={handleKeyDown}
           placeholder={`Message ${assistantName}`}
           aria-label={`Message ${assistantName}`}
+          aria-invalid={isTooLong || undefined}
           className="max-h-32 min-h-10 flex-1 resize-none bg-transparent px-3 py-2 text-base text-text placeholder:text-text-muted focus:outline-none"
         />
 
@@ -87,9 +94,19 @@ export default function ChatInput({ onSend, onStop }) {
         )}
       </form>
 
-      <p className="mt-2 text-center text-xs text-text-muted">
-        {assistantName} can make mistakes. Check important info.
-      </p>
+      <div className="mt-2 flex items-center justify-between gap-2 px-1 text-xs">
+        <p className={cn(isTooLong ? 'text-danger' : 'text-text-muted')}>
+          {isTooLong
+            ? `Message is too long (${trimmedLength}/${MAX_MESSAGE_LENGTH} characters).`
+            : `${assistantName} can make mistakes. Check important info.`}
+        </p>
+
+        {showCounter && (
+          <span className={cn('tabular-nums', isTooLong ? 'text-danger' : 'text-text-sub')}>
+            {trimmedLength}/{MAX_MESSAGE_LENGTH}
+          </span>
+        )}
+      </div>
     </div>
   );
 }

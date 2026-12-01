@@ -1,7 +1,8 @@
 import { useDispatch, useSelector } from 'react-redux';
 import { Moon, Sun } from 'lucide-react';
 import { toast } from 'react-toastify';
-import { setLocalTheme, updateThemePreference } from '../../redux/slices/authSlice.js';
+import { setLocalTheme } from '../../redux/slices/authSlice.js';
+import { updateThemePreference } from '../../redux/slices/settingsSlice.js';
 import { THEME_DARK, THEME_LIGHT } from '../../utils/theme.js';
 import { cn } from './cn.js';
 import { glass2 } from './glass.js';

@@ -51,10 +51,14 @@ export default function ConversationList({ onJoinConversation }) {
     (state) => state.chat
   );
 
-  const handleSelect = (conversationId) => {
+  const handleSelect = async (conversationId) => {
     dispatch(setSidebarOpen(false));
     onJoinConversation?.(conversationId);
-    dispatch(fetchConversationMessages(conversationId));
+    try {
+      await dispatch(fetchConversationMessages(conversationId)).unwrap();
+    } catch (err) {
+      toast.error(err || 'Could not load conversation messages');
+    }
   };
 
   const handleDelete = async (e, conversationId) => {

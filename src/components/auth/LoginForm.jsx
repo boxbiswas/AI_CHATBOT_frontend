@@ -57,8 +57,8 @@ export default function LoginForm() {
       toast.success('Signed in successfully');
       const destination = location.state?.from?.pathname || '/';
       navigate(destination, { replace: true });
-    } catch {
-      // Server error is displayed inline via Redux auth state
+    } catch (err) {
+      toast.error(err || 'Invalid email or password');
     }
   };
 

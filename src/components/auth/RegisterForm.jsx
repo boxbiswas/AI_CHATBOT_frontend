@@ -63,8 +63,8 @@ export default function RegisterForm() {
         replace: true,
         state: { registeredEmail: normalizedEmail },
       });
-    } catch {
-      // Server error is displayed inline via Redux auth state
+    } catch (err) {
+      toast.error(err || 'Registration failed');
     }
   };
 

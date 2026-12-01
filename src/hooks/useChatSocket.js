@@ -51,6 +51,7 @@ export default function useChatSocket() {
 
     const handleReconnect = () => {
       dispatch(setSocketStatus('connected'));
+      toast.success('Reconnected to chat', { toastId: 'socket-reconnected' });
       dispatch(fetchConversations());
 
       const currentConvId = activeConversationIdRef.current;
@@ -68,9 +69,18 @@ export default function useChatSocket() {
       dispatch(setSocketStatus('reconnecting'));
     };
 
+    const handleReconnectFailed = () => {
+      dispatch(setSocketStatus('failed'));
+      const message = 'Unable to reconnect to chat server. Click Reconnect to try again.';
+      dispatch(setSocketError({ message }));
+      toast.error(message, { toastId: 'socket-reconnect-failed' });
+    };
+
     const handleConnectError = (err) => {
       dispatch(setSocketStatus('error'));
-      dispatch(setSocketError({ message: err?.message || 'Socket connection failed' }));
+      const message = err?.message || 'Socket connection failed';
+      dispatch(setSocketError({ message }));
+      toast.error(message, { toastId: 'socket-connect-error' });
     };
 
     const handleChatMessage = (payload) => {
@@ -94,6 +104,7 @@ export default function useChatSocket() {
     socket.on('disconnect', handleDisconnect);
     socket.on('connect_error', handleConnectError);
     socket.io.on('reconnect_attempt', handleReconnectAttempt);
+    socket.io.on('reconnect_failed', handleReconnectFailed);
     socket.io.on('reconnect', handleReconnect);
     socket.on('chat:message', handleChatMessage);
     socket.on('chat:typing', handleChatTyping);
@@ -108,6 +119,7 @@ export default function useChatSocket() {
       socket.off('disconnect', handleDisconnect);
       socket.off('connect_error', handleConnectError);
       socket.io.off('reconnect_attempt', handleReconnectAttempt);
+      socket.io.off('reconnect_failed', handleReconnectFailed);
       socket.io.off('reconnect', handleReconnect);
       socket.off('chat:message', handleChatMessage);
       socket.off('chat:typing', handleChatTyping);
@@ -159,9 +171,18 @@ export default function useChatSocket() {
     }
   }, []);
 
+  const reconnectSocket = useCallback(() => {
+    const socket = getSocket();
+    if (socket && !socket.connected) {
+      dispatch(setSocketStatus('connecting'));
+      socket.connect();
+    }
+  }, [dispatch]);
+
   return {
     joinConversation,
     sendMessage,
     stopGeneration,
+    reconnectSocket,
   };
 }
