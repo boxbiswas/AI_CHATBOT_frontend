@@ -8,9 +8,9 @@ A modern, real-time multi-category AI Chatbot Single-Page Application built with
 
 | Environment | Platform | URL |
 | --- | --- | --- |
-| Production Preview | Vercel SPA | https://put-your-vercel-app-url-here.vercel.app |
+| Production Preview | Vercel SPA | https://ai-chatbot-frontend-xi-seven.vercel.app |
 | Local Development | Vite Dev Server | http://localhost:5173 |
-| Backend API & Socket Server | Express 5 + Socket.io | put_your_backend_api_url_here |
+| Backend API & Socket Server | Express 5 + Socket.io | https://ai-chatbot-backend-y01i.onrender.com |
 
 ---
 
